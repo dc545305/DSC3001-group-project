@@ -523,6 +523,7 @@ def random_rounding_mask(numel, remaining, to_select, rng, generator, device):
     return mask, remaining - numel, to_select - take
 
 
+@torch.no_grad()
 def simulate_fp4(model, selection, directory, tokenizer, fraction, entries=None, target_count=None):
     if selection not in ("lowest_error", "random"):
         raise ValueError(f"Unknown selection method: {selection}")

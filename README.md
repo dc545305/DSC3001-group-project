@@ -42,10 +42,15 @@ sudo apt update
 sudo apt install -y software-properties-common
 sudo add-apt-repository -y ppa:deadsnakes/ppa
 sudo apt update
-sudo apt install -y python3.11 python3.11-venv
+sudo apt install -y python3.11 python3.11-venv python3.11-dev build-essential
 ```
 
 Notice that some codes might failed. If failed, please `Ctrl+C` to stop it, then run again.
+
+AWQ uses Triton, which compiles a helper against the Python development headers.
+If Python 3.11 is already installed, install the missing headers and compiler
+tools with `sudo apt install -y python3.11-dev build-essential`. If using
+Python 3.10 instead, install the matching `python3.10-dev` package.
 
 From this directory:
 

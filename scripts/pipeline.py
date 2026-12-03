@@ -9,10 +9,10 @@ from scripts.fp4_selective_rounding import main as fp4_selective
 
 if __name__ == "__main__":
     # Comment out any method call below to skip that test.
-    baseline()
-    awq()
-    gptq()
-    fp4_random()
+    #baseline()
+    #awq()
+    #gptq()
+    #fp4_random()
     fp4_exclude_boundary()
     fp4_exclude_projections()
-    fp4_selective()
+    #fp4_selective()
