@@ -37,7 +37,7 @@ environment building.
 
 If `python3.11` is not ready, please run the following code to prepare your Python before you start the next step:
 
-``bash
+```bash
 sudo apt update
 sudo apt install -y software-properties-common
 sudo add-apt-repository -y ppa:deadsnakes/ppa
@@ -47,12 +47,9 @@ sudo apt install -y python3.11 python3.11-venv python3.11-dev build-essential
 
 Notice that some codes might failed. If failed, please `Ctrl+C` to stop it, then run again.
 
-AWQ uses Triton, which compiles a helper against the Python development headers.
-If Python 3.11 is already installed, install the missing headers and compiler
-tools with `sudo apt install -y python3.11-dev build-essential`. If using
-Python 3.10 instead, install the matching `python3.10-dev` package.
+AWQ uses Triton, which compiles a helper against the Python development headers. If Python 3.11 is already installed, install the missing headers and compiler tools with `sudo apt install -y python3.11-dev build-essential`.
 
-From this directory:
+If using Python 3.10 instead, install the matching `python3.10-dev` package. From this directory:
 
 ```bash
 python3.11 -m venv .venv
@@ -91,7 +88,9 @@ hyperparameters. Important settings include:
   points; the final point of each FP4 sweep is always measured regardless of
   this interval.
 - AWQ/GPTQ quantization and calibration settings.
-- FP4 group/chunk sizes, random seed, sweep range, and method selections.
+- FP4 group/chunk sizes, random seed, and sweep range. Random rounding is run
+  only by `fp4_random_rounding`; the other FP4 variants use lowest-error
+  rounding.
 - `fp4.profile_fractions` and `fp4.profile_final` for selecting which FP4 sweep
   points receive profiler reports.
 
@@ -114,12 +113,11 @@ CUDA_VISIBLE_DEVICES=0 python -m scripts.fp4_exclude_projections
 CUDA_VISIBLE_DEVICES=0 python -m scripts.fp4_selective_rounding
 ```
 
-The grouped baseline/AWQ/GPTQ entry point runs all three tests. The FP4 sweep
-selection lists are configurable under `fp4.methods` in the YAML file; by
-default the boundary/projection variants retain both lowest-error and random
-selection, while the pure selective variant uses lowest-error selection only.
-Sweeps can take a long time and use temporary checkpoints, which are deleted
-after each evaluated point.
+The grouped baseline/AWQ/GPTQ entry point runs all three tests. FP4 selection
+modes are set under `fp4.methods` in the YAML file: only `random` uses random
+rounding; the boundary, projection, and selective variants use lowest-error
+rounding. Sweeps can take a long time and use temporary checkpoints, which are
+deleted after each evaluated point.
 
 ## Results and profiler reports
 

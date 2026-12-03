@@ -98,8 +98,17 @@ def run_fp4_suite(variant):
     if variant not in CONFIG["fp4"]["methods"]:
         raise ValueError(f"Unknown FP4 variant: {variant}")
     selections = CONFIG["fp4"]["methods"][variant]["selections"]
-    if not selections or any(value not in ("lowest_error", "random") for value in selections):
-        raise ValueError(f"Invalid selection methods configured for FP4 variant {variant}.")
+    expected_selections = {
+        "random": ["random"],
+        "exclude_boundary": ["lowest_error"],
+        "exclude_projections": ["lowest_error"],
+        "selective": ["lowest_error"],
+    }
+    if selections != expected_selections.get(variant):
+        raise ValueError(
+            f"FP4 variant {variant} must use selections "
+            f"{expected_selections.get(variant)}."
+        )
     tokenizer, eval_ids = benchmark.prepare_benchmark(f"fp4_{variant}")
 
     benchmark.progress("Loading FP16 model to determine FP4 sweep counts")

@@ -33,7 +33,7 @@ awq:
   q_group_size: 128
   w_bit: 4
   version: GEMM
-  fuse_layers: false
+  fuse_layers: true
 
 gptq:
   bits: 4
@@ -63,9 +63,9 @@ fp4:
     random:
       selections: [random]
     exclude_boundary:
-      selections: [lowest_error, random]
+      selections: [lowest_error]
     exclude_projections:
-      selections: [lowest_error, random]
+      selections: [lowest_error]
     selective:
       selections: [lowest_error]
   profile_fractions: [0.1, 0.5, 1.0]
