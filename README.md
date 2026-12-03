@@ -29,7 +29,23 @@ latencies describe the configured fallback paths rather than optimized kernels.
 
 Use an EC2 instance with an NVIDIA GPU and a compatible NVIDIA driver. The
 benchmark expects exactly one visible GPU and a working `nvidia-smi`. Python
-3.10 or 3.11 is recommended.
+3.10 or 3.11 is recommended. Before run the test, if you are using EC2, I
+recommend you to start a cheap instance to prepare all codes, then switch to
+some expensive instances. For example, use a `t3.micro` first. Based on 
+my experience, instances with 0.5GiB memory is not enough to handle the
+environment building. 
+
+If `python3.11` is not ready, please run the following code to prepare your Python before you start the next step:
+
+``bash
+sudo apt update
+sudo apt install -y software-properties-common
+sudo add-apt-repository -y ppa:deadsnakes/ppa
+sudo apt update
+sudo apt install -y python3.11 python3.11-venv
+```
+
+Notice that some codes might failed. If failed, please `Ctrl+C` to stop it, then run again.
 
 From this directory:
 
