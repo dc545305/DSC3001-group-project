@@ -1,0 +1,84 @@
+model:
+  id: Qwen/Qwen2.5-0.5B-Instruct
+
+output:
+  directory: benchmark_results
+
+generation:
+  repetitions: 10
+  warmup_repetitions: 1
+  max_new_tokens: 256
+  do_sample: false
+  use_cache: true
+  prompts:
+    general: Explain why the sky appears blue during the day in three concise sentences.
+    cpp: Write a simple C++ program that reads two integers and prints their sum. Explain it briefly.
+    math: A rectangle has a perimeter of 30 cm and a length of 9 cm. What is its area? Show your steps.
+
+evaluation:
+  wikitext2:
+    dataset: wikitext
+    config: wikitext-2-raw-v1
+    split: test
+    token_limit: 8192
+    perplexity_window_size: 512
+  boolq:
+    dataset: boolq
+    split: validation
+    interval_percent: 10
+    max_new_tokens: 4
+
+awq:
+  zero_point: true
+  q_group_size: 128
+  w_bit: 4
+  version: GEMM
+  fuse_layers: false
+
+gptq:
+  bits: 4
+  group_size: 128
+  desc_act: false
+  calibration_dataset: wikitext
+  calibration_config: wikitext-2-raw-v1
+  calibration_split: train
+  calibration_passages: 128
+  passage_max_tokens: 256
+  min_passage_tokens: 128
+  cache_examples_on_gpu: false
+  use_safetensors: true
+  disable_exllama: true
+  disable_exllamav2: true
+
+fp4:
+  group_size: 64
+  chunk_size: 1048576
+  random_seed: 42
+  sweep:
+    # Include start_percent, then sweep at step_percent multiples through end_percent.
+    start_percent: 1
+    step_percent: 5
+    end_percent: 100
+  methods:
+    random:
+      selections: [random]
+    exclude_boundary:
+      selections: [lowest_error, random]
+    exclude_projections:
+      selections: [lowest_error, random]
+    selective:
+      selections: [lowest_error]
+  profile_fractions: [0.1, 0.5, 1.0]
+  profile_final: true
+
+profiler:
+  enabled: true
+  prompt_name: general
+  top_operators: 100
+  record_shapes: true
+  profile_memory: true
+  with_stack: true
+
+telemetry:
+  gpu_sample_interval_seconds: 0.2
+  nvidia_smi_timeout_seconds: 5
