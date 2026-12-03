@@ -57,8 +57,11 @@ BUILD_CUDA_EXT=0 python -m pip install -r requirements.txt
 ```
 
 The requirements pin PyTorch and install AutoAWQ/AutoGPTQ with their CUDA
-extensions disabled. The PyTorch Linux wheel supplies its CUDA runtime
-dependencies; the host still needs a compatible NVIDIA driver.
+extensions disabled. PyArrow is constrained to 15.x to stay compatible with
+the NumPy 1.x requirement. The PyTorch Linux wheel supplies its CUDA runtime
+dependencies; the host still needs a compatible NVIDIA driver. If updating an
+existing environment, rerun the requirements install command above so pip
+replaces any incompatible PyArrow version.
 
 Install any custom model **Python package/code** into this same environment
 while it is activated:
