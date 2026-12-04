@@ -68,16 +68,6 @@ fp4:
       selections: [lowest_error]
     selective:
       selections: [lowest_error]
-  profile_fractions: [0.1, 0.5, 1.0]
-  profile_final: true
-
-profiler:
-  enabled: true
-  prompt_name: general
-  top_operators: 100
-  record_shapes: true
-  profile_memory: true
-  with_stack: true
 
 telemetry:
   gpu_sample_interval_seconds: 0.2

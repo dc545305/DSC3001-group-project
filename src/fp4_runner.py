@@ -88,12 +88,6 @@ def _measure_boolq(fraction, final):
     return final or round(fraction * 100) % interval == 0
 
 
-def _should_profile(fraction, final):
-    fp4_config = CONFIG["fp4"]
-    selected = any(abs(fraction - value) < 1e-6 for value in fp4_config["profile_fractions"])
-    return selected or (final and fp4_config["profile_final"])
-
-
 def run_fp4_suite(variant):
     if variant not in CONFIG["fp4"]["methods"]:
         raise ValueError(f"Unknown FP4 variant: {variant}")
@@ -170,7 +164,6 @@ def run_fp4_suite(variant):
                     eval_ids,
                     label,
                     measure_boolq=measure_boolq,
-                    profile=_should_profile(fraction, final),
                 )
                 result.update(selection_metrics)
                 result["selected_fraction"] = selection_metrics["selected_weights"] / denominator

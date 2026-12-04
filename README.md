@@ -13,8 +13,8 @@ latencies describe the configured fallback paths rather than optimized kernels.
 ## Project layout
 
 - `config/benchmark.yaml` — model, dataset, generation, quantization, sweep,
-  evaluation, profiler, and output settings.
-- `src/benchmark_core.py` — shared model loading, evaluation, profiling, and
+  evaluation, and output settings.
+- `src/benchmark_core.py` — shared model loading, evaluation, and
   result-writing functions.
 - `src/fp4_runner.py` — shared FP4 sweeps and the extracted random-rounding
   selection routine.
@@ -91,8 +91,6 @@ hyperparameters. Important settings include:
 - FP4 group/chunk sizes, random seed, and sweep range. Random rounding is run
   only by `fp4_random_rounding`; the other FP4 variants use lowest-error
   rounding.
-- `fp4.profile_fractions` and `fp4.profile_final` for selecting which FP4 sweep
-  points receive profiler reports.
 
 The pipeline runs each call left enabled in `scripts/pipeline.py`. For example,
 to skip baseline testing, comment out `baseline()` in that file. Run the
@@ -119,7 +117,7 @@ rounding; the boundary, projection, and selective variants use lowest-error
 rounding. Sweeps can take a long time and use temporary checkpoints, which are
 deleted after each evaluated point.
 
-## Results and profiler reports
+## Results
 
 Each method's output directory contains:
 
@@ -127,19 +125,3 @@ Each method's output directory contains:
 - `quantization_benchmark_runs.csv` — per-prompt, per-repetition generation
   measurements.
 - `benchmark_details.json` — run metadata and BoolQ results.
-- `profiler/` — profiler output in the baseline and FP4 method directories for
-  selected points when `profiler.enabled` is true. AWQ and GPTQ are not
-  currently profiled.
-
-Profiler collection is a separate generation pass and is excluded from timed
-benchmark repetitions. Each profiled point writes a Chrome trace (`*.trace.json`)
-for Chrome tracing tools and a readable text summary sorted by CPU and CUDA
-operator time (`*.summary.txt`). Traces include CPU and CUDA activities, shapes,
-and memory events; profiler overhead means they should be used to investigate
-where time is spent, not as the reported latency.
-
-AWQ and GPTQ latency can be investigated further by comparing their per-run
-CSV timings with their operator implementation and profiler traces from the
-FP16/FP4 paths. If profiling those backends is needed later, add them to the
-same isolated profiling selection rather than mixing profiler overhead into
-timed runs.

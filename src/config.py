@@ -49,16 +49,6 @@ def load_config() -> dict[str, Any]:
             raise ValueError(f"fp4.sweep.{key} must not exceed 100.")
     if sweep["start_percent"] > sweep["end_percent"]:
         raise ValueError("fp4.sweep.start_percent must not exceed end_percent.")
-    if not isinstance(fp4["profile_fractions"], list) or any(
-        isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value <= 1
-        for value in fp4["profile_fractions"]
-    ):
-        raise ValueError("fp4.profile_fractions must contain decimal fractions in (0, 1].")
-    _require_integer(config["profiler"]["top_operators"], "profiler.top_operators", 1)
-    if not isinstance(config["profiler"]["enabled"], bool):
-        raise ValueError("profiler.enabled must be a boolean.")
-    if not isinstance(config["fp4"]["profile_final"], bool):
-        raise ValueError("fp4.profile_final must be a boolean.")
     return config
 
 

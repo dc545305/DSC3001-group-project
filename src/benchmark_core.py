@@ -194,60 +194,8 @@ def benchmark_generation(model, tokenizer, label):
     return result
 
 
-def profile_generation(model, tokenizer, label):
-    """Capture a separate fixed-prompt CPU/CUDA profile without timing runs."""
-    if not CONFIG["profiler"]["enabled"]:
-        return {}
-    prompt_name = CONFIG["profiler"]["prompt_name"]
-    if prompt_name not in PROMPTS:
-        raise ValueError(f"Unknown profiler prompt name: {prompt_name}")
-    profiler_dir = os.path.join(OUTPUT_DIR, "profiler")
-    os.makedirs(profiler_dir, exist_ok=True)
-    safe_label = re.sub(r"[^A-Za-z0-9_.-]+", "_", label).strip("_")
-    trace_path = os.path.join(profiler_dir, f"{safe_label}.trace.json")
-    summary_path = os.path.join(profiler_dir, f"{safe_label}.summary.txt")
-    inputs = tokenizer(PROMPTS[prompt_name], return_tensors="pt")
-    inputs = {name: tensor.to("cuda:0") for name, tensor in inputs.items()}
-    activities = [
-        torch.profiler.ProfilerActivity.CPU,
-        torch.profiler.ProfilerActivity.CUDA,
-    ]
-    with torch.profiler.profile(
-        activities=activities,
-        record_shapes=CONFIG["profiler"]["record_shapes"],
-        profile_memory=CONFIG["profiler"]["profile_memory"],
-        with_stack=CONFIG["profiler"]["with_stack"],
-    ) as profiler:
-        with torch.inference_mode():
-            model.generate(
-                **inputs,
-                max_new_tokens=MAX_NEW_TOKENS,
-                do_sample=CONFIG["generation"]["do_sample"],
-                use_cache=CONFIG["generation"]["use_cache"],
-                pad_token_id=tokenizer.pad_token_id,
-            )
-        torch.cuda.synchronize()
-    profiler.export_chrome_trace(trace_path)
-    limit = CONFIG["profiler"]["top_operators"]
-    cpu_table = profiler.key_averages().table(sort_by="cpu_time_total", row_limit=limit)
-    cuda_table = profiler.key_averages().table(sort_by="cuda_time_total", row_limit=limit)
-    with open(summary_path, "w", encoding="utf-8") as file:
-        file.write(f"Profile: {label}\n")
-        file.write(f"Prompt: {prompt_name}\n\n")
-        file.write("Top operators by CUDA time:\n")
-        file.write(cuda_table)
-        file.write("\n\nTop operators by CPU time:\n")
-        file.write(cpu_table)
-        file.write("\n")
-    progress(f"{label}: profiler trace and summary saved")
-    return {
-        "profile_trace": os.path.relpath(trace_path, OUTPUT_DIR),
-        "profile_summary": os.path.relpath(summary_path, OUTPUT_DIR),
-    }
-
-
-def evaluate_model(model, tokenizer, eval_ids, label, measure_boolq=True, disk_size=None, profile=False):
-    """Apply the shared generation, WikiText-2, BoolQ, telemetry, and profile procedure."""
+def evaluate_model(model, tokenizer, eval_ids, label, measure_boolq=True, disk_size=None):
+    """Apply the shared generation, WikiText-2, BoolQ, and telemetry procedure."""
     result = benchmark_generation(model, tokenizer, label)
     progress(f"{label}: measuring WikiText-2 perplexity")
     result["perplexity_wikitext2_test"] = measure_perplexity(model, eval_ids)
@@ -256,8 +204,6 @@ def evaluate_model(model, tokenizer, eval_ids, label, measure_boolq=True, disk_s
         result.update(measure_boolq_accuracy(model, tokenizer))
     if disk_size is not None:
         result["model_disk_size_mib"] = disk_size
-    if profile:
-        result.update(profile_generation(model, tokenizer, label))
     return result
 
 
@@ -673,7 +619,6 @@ def run_baseline():
         eval_ids,
         "Baseline FP16",
         disk_size=measure_fp16_disk_size(baseline_model, tokenizer),
-        profile=True,
     )
     write_results([metrics])
     del baseline_model
@@ -795,7 +740,7 @@ def run_gptq():
 
 
 def write_results(comparison_rows, rounding=False):
-    csv_fields = ['label', 'max_new_tokens', 'repetitions_per_prompt', 'run_count', 'latency_seconds_avg', 'latency_seconds_max', 'generated_tokens_avg', 'tokens_per_second_avg', 'tokens_per_second_max', 'peak_cuda_allocated_mib_avg', 'peak_cuda_allocated_mib_max', 'peak_cuda_reserved_mib_avg', 'peak_cuda_reserved_mib_max', 'gpu_utilization_avg_percent', 'gpu_utilization_max_percent', 'nvidia_smi_memory_avg_mib', 'nvidia_smi_memory_max_mib', 'perplexity_wikitext2_test', 'boolq_accuracy_percent', 'boolq_correct', 'boolq_total', 'boolq_unparseable', 'model_disk_size_mib', 'quantization_seconds', 'profile_trace', 'profile_summary']
+    csv_fields = ['label', 'max_new_tokens', 'repetitions_per_prompt', 'run_count', 'latency_seconds_avg', 'latency_seconds_max', 'generated_tokens_avg', 'tokens_per_second_avg', 'tokens_per_second_max', 'peak_cuda_allocated_mib_avg', 'peak_cuda_allocated_mib_max', 'peak_cuda_reserved_mib_avg', 'peak_cuda_reserved_mib_max', 'gpu_utilization_avg_percent', 'gpu_utilization_max_percent', 'nvidia_smi_memory_avg_mib', 'nvidia_smi_memory_max_mib', 'perplexity_wikitext2_test', 'boolq_accuracy_percent', 'boolq_correct', 'boolq_total', 'boolq_unparseable', 'model_disk_size_mib', 'quantization_seconds']
     if rounding:
         csv_fields += ['fraction', 'selection', 'fp4_group_size', 'eligible_weights', 'selected_weights', 'selected_fraction', 'selected_mean_abs_weight_error', 'error_threshold', 'estimated_packed_parameter_mib', 'selection_seconds']
     progress("Writing benchmark results")
@@ -833,14 +778,6 @@ def write_results(comparison_rows, rounding=False):
                 for key in ("boolq_accuracy_percent", "boolq_correct", "boolq_total", "boolq_unparseable")
             }
             for row in comparison_rows if "boolq_accuracy_percent" in row
-        },
-        "profiles": {
-            row["label"]: {
-                key: row[key]
-                for key in ("profile_trace", "profile_summary")
-                if key in row
-            }
-            for row in comparison_rows if "profile_trace" in row
         },
     }
     if rounding:
